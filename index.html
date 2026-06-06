@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Threads Master Downloader</title>
+  <meta name="description" content="Download video & foto dari Threads tanpa watermark, gratis.">
+</head>
+<body style="margin:0;background:#f9fafb;">
+
+<div id="threads-downloader-app" style="box-sizing: border-box; color: #374151; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.5; margin: 20px auto; max-width: 100%; padding: 0px 15px; position: relative; width: 650px;">
+    <!-- Google Fonts untuk Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Animasi loading (ringan, hanya transform) -->
+    <style>
+        @keyframes thSpin { to { transform: rotate(360deg); } }
+        @keyframes thPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+        #th-clear-btn:hover { background: #d1fae5 !important; color: #065f46 !important; }
+    </style>
+
+    <!-- Toast Notification -->
+    <div id="th-toast-msg" style="background-color: #065f46; border-radius: 8px; bottom: 30px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 12px; color: white; font-size: 14px; left: 50%; min-width: 200px; opacity: 0; padding: 12px; position: fixed; text-align: center; transform: translateX(-50%); transition: opacity 0.3s, visibility 0.3s; visibility: hidden; z-index: 9999;">
+        Berhasil disalin!
+    </div>
+
+    <!-- Header -->
+    <div style="margin-bottom: 25px; text-align: center;">
+        <h1 style="color: #065f46; font-size: clamp(24px, 5vw, 30px); font-weight: 700; margin-bottom: 8px;">Threads Master Downloader</h1>
+        <p style="color: #059669; font-size: clamp(14px, 3vw, 16px); margin: 0px;">Download Video & Foto dari Threads Tanpa Watermark, Gratis Tanpa Aplikasi.</p>
+    </div>
+
+    <!-- Input Zone -->
+    <div id="th-input-zone" style="align-items: center; background: #ecfdf5; border-radius: 16px; border: 2px dashed #6ee7b7; display: flex; flex-direction: column; justify-content: center; min-height: 120px; padding: clamp(20px, 5vw, 30px); text-align: center; transition: 0.3s ease-in-out;">
+        <div style="width: 100%; max-width: 500px;">
+            <div style="position: relative; margin-bottom: 15px;">
+                <input type="text" id="th-url-input" placeholder="Tempel URL postingan Threads di sini..." oninput="toggleThClear()" style="width: 100%; background: #ffffff; border-radius: 8px; border: 1px solid #d1d5db; box-sizing: border-box; font-size: 14px; outline: none; padding: 12px 40px 12px 15px; color: #374151;">
+                <button id="th-clear-btn" onclick="clearThInput()" title="Hapus link" style="display: none; position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: none; border-radius: 50%; background: #f3f4f6; color: #6b7280; font-size: 14px; line-height: 1; cursor: pointer; align-items: center; justify-content: center; transition: 0.2s;">✕</button>
+            </div>
+            <button id="th-fetch-btn" onclick="fetchThreadsData()" style="background: #059669; border: none; border-radius: 8px; box-shadow: rgba(5, 150, 105, 0.2) 0px 4px 12px; color: white; cursor: pointer; font-size: 16px; font-weight: 700; padding: 12px 30px; transition: all 0.3s ease-in-out; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; width: 100%;">
+                <span>Mulai Unduh</span>
+            </button>
+
+            <!-- Indikator Loading -->
+            <div id="th-loading" style="display: none; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; background: #ffffff; border: 1px solid #d1fae5; border-radius: 10px; padding: 14px;">
+                <span style="display: inline-block; width: 22px; height: 22px; border: 3px solid #d1fae5; border-top-color: #059669; border-radius: 50%; animation: thSpin 0.8s linear infinite;"></span>
+                <span id="th-loading-text" style="color: #065f46; font-size: 14px; font-weight: 600; animation: thPulse 1.5s ease-in-out infinite;">Tunggu sebentar, sedang memproses postingan...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT AREA -->
+    <div id="th-result-box" style="background: #f9fafb; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: rgba(0, 0, 0, 0.05) 0px 2px 8px; display: none; margin-top: 30px; padding: 20px;">
+        <div id="th-status-header" style="align-items: center; color: #065f46; display: flex; font-size: 14px; font-weight: 600; gap: 8px; margin-bottom: 15px;">
+            <span style="align-items: center; background: #10b981; border-radius: 50%; color: white; display: flex; font-size: 12px; height: 20px; justify-content: center; width: 20px;">✓</span>
+            <span id="th-status-text">Postingan Berhasil Dianalisis!</span>
+        </div>
+
+        <div id="th-content-info" style="margin-bottom: 20px;">
+            <h3 id="th-title" style="font-size: 16px; font-weight: 700; color: #065f46; margin-bottom: 15px; text-align: left;">Postingan Threads</h3>
+            <div id="th-render-container"></div>
+        </div>
+    </div>
+
+    <!-- INSTRUCTIONS SECTION -->
+    <div id="th-how-to" style="background: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; margin-top: 30px; padding: 20px;">
+        <h4 style="color: #065f46; font-size: 15px; font-weight: 700; margin-top: 0; margin-bottom: 12px; border-bottom: 2px solid #ecfdf5; padding-bottom: 8px;">Cara Penggunaan:</h4>
+        <ul style="color: #4b5563; font-size: 13px; margin: 0; padding-left: 20px; line-height: 1.6;">
+            <li>Buka aplikasi atau situs <b>Threads</b>.</li>
+            <li>Buka postingan yang ingin diunduh, lalu ketuk ikon <b>bagikan</b> &rarr; <b>Salin tautan</b>.</li>
+            <li>Tempelkan link pada kotak input di atas.</li>
+            <li>Klik tombol <b>Mulai Unduh</b>.</li>
+            <li>Pilih <b>Video</b> atau <b>Foto</b> yang ingin disimpan (tanpa watermark).</li>
+            <li>Gunakan tombol <b>Cari Lagi</b> jika ingin mengunduh postingan lainnya.</li>
+        </ul>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="margin-top: 25px; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 15px;">
+        <p style="color: #6b7280; font-size: 11px; margin: 0;">* Mendukung postingan Threads publik berupa video, foto tunggal, maupun carousel (banyak media) dengan kualitas asli tanpa watermark.</p>
+    </div>
+
+    <!-- ADSENSE SPACES -->
+    <div style="margin-top: 40px;">
+        <div style="margin-bottom: 25px; text-align: center;">
+            <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8899747271545681" data-ad-slot="5011748632"></ins>
+            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TH_API_BASE = "https://api.lexcode.biz.id/api/dwn/threads";
+
+    // Tampilkan/sembunyikan tombol silang sesuai isi input
+    function toggleThClear() {
+        const input = document.getElementById('th-url-input');
+        const clearBtn = document.getElementById('th-clear-btn');
+        clearBtn.style.display = input.value.trim() ? 'flex' : 'none';
+    }
+
+    // Kosongkan input lewat tombol silang
+    function clearThInput() {
+        const input = document.getElementById('th-url-input');
+        input.value = "";
+        document.getElementById('th-clear-btn').style.display = 'none';
+        input.focus();
+    }
+
+    // Kunci / buka input setelah postingan selesai diproses
+    function lockThInput(lock) {
+        const input = document.getElementById('th-url-input');
+        const clearBtn = document.getElementById('th-clear-btn');
+        input.readOnly = lock;
+        if (lock) {
+            input.style.background = "#f3f4f6";
+            input.style.color = "#6b7280";
+            input.style.cursor = "not-allowed";
+            clearBtn.style.display = "none";
+        } else {
+            input.style.background = "#ffffff";
+            input.style.color = "#374151";
+            input.style.cursor = "text";
+        }
+    }
+
+    // Tampilkan / sembunyikan indikator loading dengan teks kustom
+    function showThLoading(show, text) {
+        const box = document.getElementById('th-loading');
+        const label = document.getElementById('th-loading-text');
+        if (text) label.innerText = text;
+        box.style.display = show ? 'flex' : 'none';
+    }
+
+    async function fetchThreadsData() {
+        const input = document.getElementById('th-url-input');
+        const btn = document.getElementById('th-fetch-btn');
+        const resultBox = document.getElementById('th-result-box');
+        const url = input.value.trim();
+
+        if (!url) {
+            showThToast("Silakan tempel link postingan terlebih dahulu!");
+            return;
+        }
+
+        // Memastikan link adalah link Threads
+        if (!url.includes("threads.net") && !url.includes("threads.com")) {
+            showThToast("Harap masukkan URL Threads yang valid!");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = "<span>Menganalisis...</span>";
+        btn.style.background = "#9ca3af";
+
+        resultBox.style.display = 'none';
+        showThLoading(true, "Tunggu sebentar, sedang memproses postingan...");
+
+        try {
+            const response = await fetch(`${TH_API_BASE}?url=${encodeURIComponent(url)}`);
+            const data = await response.json();
+
+            // API kadang membalas success:true namun result berstatus "fail" (tidak ada media)
+            const r = data.result || {};
+            const isFail = r.status === "fail";
+            const media = collectThMedia(r);
+
+            if (data.success && !isFail && media.length > 0) {
+                renderThResult(r, media);
+                resultBox.style.display = 'block';
+                btn.innerHTML = "<span>Sukses!</span>";
+                btn.style.background = "#059669";
+                showThLoading(false);
+                lockThInput(true);
+                resultBox.scrollIntoView({ behavior: 'smooth' });
+                showThToast("Postingan ditemukan!");
+            } else {
+                showThLoading(false);
+                handleThError(data.message || "Tidak ada media yang bisa diunduh. Pastikan postingan bersifat publik & berisi video/foto.");
+            }
+        } catch (err) {
+            showThLoading(false);
+            handleThError("Koneksi bermasalah. Silakan coba sesaat lagi.");
+        }
+    }
+
+    // Kumpulkan media (video & foto) dari result menjadi daftar rata.
+    // PENTING: struktur API berupa array LUAR = daftar media nyata (carousel),
+    // sedangkan array DALAM = beberapa kandidat RESOLUSI dari media yang SAMA.
+    // Jadi tiap media diwakili satu entri saja, diambil kandidat resolusi tertinggi.
+    function collectThMedia(result) {
+        const media = [];
+
+        // Ratakan satu kelompok kandidat -> daftar objek media bersih
+        const flattenCandidates = (group) => {
+            const out = [];
+            const walk = (node) => {
+                if (!node) return;
+                if (Array.isArray(node)) { node.forEach(walk); return; }
+                if (typeof node === "object" && (node.url || node.url_cdn)) out.push(node);
+            };
+            walk(group);
+            return out;
+        };
+
+        // Pilih kandidat dengan resolusi tertinggi (width*height terbesar)
+        const pickBest = (candidates) => {
+            return candidates.reduce((best, c) => {
+                const area = (c.width || 0) * (c.height || 0);
+                const bestArea = (best.width || 0) * (best.height || 0);
+                return area > bestArea ? c : best;
+            }, candidates[0]);
+        };
+
+        const addItems = (collection, kind) => {
+            if (!Array.isArray(collection)) return;
+            collection.forEach(group => {
+                // group = satu media (bisa berupa array kandidat resolusi, atau objek tunggal)
+                const candidates = flattenCandidates(group);
+                if (!candidates.length) return;
+                const best = pickBest(candidates);
+                media.push({
+                    kind: kind,
+                    // url_cdn = jalur unduhan terproksi (biasanya memaksa download), pakai sebagai utama
+                    download: best.url_cdn || best.url,
+                    preview: best.url || best.url_cdn,
+                    thumb: best.thumbnail || best.thumb || best.cover || null
+                });
+            });
+        };
+
+        addItems(result.videos, "video");
+        addItems(result.images, "image");
+        return media;
+    }
+
+    function renderThResult(result, media) {
+        const title = document.getElementById('th-title');
+        const container = document.getElementById('th-render-container');
+        container.innerHTML = "";
+
+        const username = result.user && result.user.username ? "@" + result.user.username : "Threads";
+        const caption = (result.text || result.caption || "").trim();
+        title.innerText = caption ? caption.slice(0, 120) : "Postingan dari " + username;
+
+        const videoCount = media.filter(m => m.kind === "video").length;
+        const imageCount = media.filter(m => m.kind === "image").length;
+
+        // Info pengguna
+        const avatar = result.user ? (result.user.avatar_cdn || result.user.avatar) : null;
+        const userHtml = `
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:15px; padding:10px 12px; background:#ecfdf5; border-radius:10px;">
+                ${avatar ? `<img src="${avatar}" style="width:40px; height:40px; border-radius:50%; object-fit:cover; background:#d1fae5;" onerror="this.style.display='none'">` : ""}
+                <div style="text-align:left;">
+                    <div style="font-size:14px; font-weight:700; color:#065f46;">${username}</div>
+                    <div style="font-size:11px; color:#059669;">${videoCount} video &middot; ${imageCount} foto</div>
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', userHtml);
+
+        // Daftar media + tombol unduh per item
+        media.forEach((m, i) => {
+            const isVideo = m.kind === "video";
+            const ext = isVideo ? "mp4" : "jpg";
+            const label = media.length > 1
+                ? `${isVideo ? "Video" : "Foto"} ${i + 1}`
+                : (isVideo ? "Video" : "Foto");
+
+            const previewHtml = `
+                <div style="margin-bottom: 20px;">
+                    <p style="font-size: 13px; font-weight: 600; color: #4b5563; margin-bottom: 10px;">${label}:</p>
+                    <div style="position: relative; width: 100%; max-width: 320px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.1); border: 1px solid #e5e7eb; background:#000;">
+                        ${isVideo
+                            ? `<video src="${m.preview}" ${m.thumb ? `poster="${m.thumb}"` : ""} controls playsinline style="width:100%; display:block;"></video>`
+                            : `<img src="${m.preview}" style="width: 100%; display: block; object-fit: cover;" onerror="this.parentNode.style.display='none'">`}
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', previewHtml);
+
+            const fileName = safeFileName(`threads_${username.replace('@','')}_${i + 1}`, ext);
+            addThBtn(
+                container,
+                `Download ${label} ${isVideo ? "(MP4)" : "(JPG)"}`,
+                () => downloadThMedia(m.download, fileName),
+                isVideo ? "#059669" : "#10b981"
+            );
+        });
+
+        // Tombol Cari Lagi
+        addThBtn(container, "Cari Lagi (Reset)", () => resetThForm(), "#ffffff", "#374151");
+    }
+
+    function addThBtn(parent, text, onClick, bg, color = "white") {
+        const btn = document.createElement('button');
+        btn.innerText = text;
+        btn.onclick = onClick;
+        btn.style.cssText = `background: ${bg}; color: ${color}; border: ${bg === '#ffffff' ? '1px solid #d1d5db' : 'none'}; border-radius: 8px; font-size: 13px; font-weight: 700; padding: 12px; cursor: pointer; width: 100%; margin-bottom: 10px; transition: 0.2s;`;
+        parent.appendChild(btn);
+    }
+
+    // Membersihkan judul agar aman dipakai sebagai nama file
+    function safeFileName(title, ext) {
+        const base = (title || "threads_media").replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 60) || "threads_media";
+        return `${base}.${ext}`;
+    }
+
+    // Memulai download media.
+    // CDN unduhan (ssscdn.io / url_cdn) sudah mengirim header
+    // "Content-Disposition: attachment", sehingga cukup memakai anchor click:
+    // browser langsung mengunduh TANPA pindah halaman, TANPA fetch (yang pasti
+    // kena CORS karena Access-Control-Allow-Origin dibatasi), dan TANPA proxy
+    // yang lambat. Ini jalur paling cepat dan andal.
+    function downloadThMedia(url, fileName) {
+        showThToast("Unduhan dimulai...");
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;   // dihormati bila CDN mengizinkan; jika tidak, header attachment yang memaksa unduh
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function handleThError(msg) {
+        showThToast(msg);
+        const btn = document.getElementById('th-fetch-btn');
+        btn.disabled = false;
+        btn.innerHTML = "<span>Mulai Unduh</span>";
+        btn.style.background = "#059669";
+    }
+
+    function resetThForm() {
+        lockThInput(false);
+        document.getElementById('th-url-input').value = "";
+        document.getElementById('th-clear-btn').style.display = 'none';
+        document.getElementById('th-result-box').style.display = 'none';
+        showThLoading(false);
+        const btn = document.getElementById('th-fetch-btn');
+        btn.disabled = false;
+        btn.innerHTML = "<span>Mulai Unduh</span>";
+        btn.style.background = "#059669";
+    }
+
+    function showThToast(text) {
+        const toast = document.getElementById('th-toast-msg');
+        toast.innerText = text;
+        toast.style.visibility = "visible";
+        toast.style.opacity = "1";
+        setTimeout(() => {
+            toast.style.opacity = "0";
+            setTimeout(() => { toast.style.visibility = "hidden"; }, 300);
+        }, 3000);
+    }
+</script>
+
+
+</body>
+</html>
